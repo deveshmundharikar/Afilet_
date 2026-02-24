@@ -1,0 +1,127 @@
+/* VPS Health Monitoring Dashboard - Compact Single Line */
+
+#system-health-dashboard {
+    background: white;
+    border-radius: 8px;
+    padding: 5px 10px;
+    margin-bottom: 0px;
+    color: black;
+    border: 1px solid #ccc;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    width: fit-content;
+}
+
+.health-compact {
+    display: flex;
+    flex-direction: row;
+    align-items: left;
+    justify-content: left;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.health-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: black;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.health-item i {
+    font-size: 16px;
+    opacity: 0.9;
+}
+
+.health-label {
+    font-weight: 500;
+    opacity: 0.9;
+}
+
+.health-value {
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+/* Status colors */
+.health-value.status-good {
+    background: rgba(76, 175, 80, 0.3);
+    color: #008a05;
+}
+
+.health-value.status-warning {
+    background: rgba(255, 152, 0, 0.3);
+    color: #8a5300;
+}
+
+.health-value.status-danger {
+    background: rgba(244, 67, 54, 0.3);
+    color: #9e0808;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .health-compact {
+        gap: 15px;
+    }
+
+    .health-item {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 768px) {
+    .health-compact {
+        gap: 10px;
+    }
+
+    .health-item {
+        font-size: 12px;
+        gap: 4px;
+    }
+
+    .health-item i {
+        font-size: 14px;
+    }
+
+    .health-value {
+        padding: 2px 6px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+    #system-health-dashboard {
+        padding: 10px 15px;
+    }
+
+    .health-compact {
+        gap: 8px;
+        justify-content: flex-start;
+    }
+
+    .health-item {
+        font-size: 11px;
+    }
+}
+
+/* Pulse animation for active values */
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
+.health-value {
+    animation: pulse 2s ease-in-out infinite;
+}

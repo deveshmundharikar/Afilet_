@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+        <%= title %>
+    </title>
+    <link rel="icon" href="/images/favicon.ico" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        .sample-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .header-section h1 {
+            font-size: 24px;
+            color: #333;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-btn {
+            background: #f8f9fa;
+            color: #333;
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: 1px solid #ddd;
+        }
+
+        .back-btn:hover {
+            background: #e9ecef;
+            transform: translateX(-3px);
+        }
+
+        .samples-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .samples-table th {
+            text-align: left;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .samples-table td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .samples-table tr:hover {
+            background: #fcfcfc;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .btn-view {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .btn-view:hover {
+            background: #bbdefb;
+        }
+
+        .btn-download {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .btn-download:hover {
+            background: #c8e6c9;
+        }
+
+        .btn-delete {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-delete:hover {
+            background: #ffcdd2;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .empty-state i {
+            display: block;
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        .file-name {
+            font-family: 'Courier New', Courier, monospace;
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #d81b60;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+        <div class="sample-container">
+            <div class="header-section">
+                <h1><i class="fa-solid fa-code"></i> HTML Message Samples</h1>
+                <div id="stats-info" style="font-size: 13px; color: #666;">
+                    Loading samples...
+                </div>
+            </div>
+
+            <div id="samples-list">
+                <table class="samples-table" id="samples-table" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>Sample File</th>
+                            <th>Created At</th>
+                            <th>Size</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="samples-tbody">
+                        <!-- Content will be injected by JavaScript -->
+                    </tbody>
+                </table>
+
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <p>No HTML samples found yet.</p>
+                    <p style="font-size: 13px;">Samples are automatically created when you send unique HTML emails.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function fetchSamples() {
+            try {
+                const response = await fetch('/api/samples');
+                const samples = await response.json();
+
+                const tbody = document.getElementById('samples-tbody');
+                const table = document.getElementById('samples-table');
+                const emptyState = document.getElementById('empty-state');
+                const statsInfo = document.getElementById('stats-info');
+
+                tbody.innerHTML = '';
+
+                if (samples.length === 0) {
+                    table.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    statsInfo.textContent = '0 samples found';
+                    return;
+                }
+
+                table.style.display = 'table';
+                emptyState.style.display = 'none';
+                statsInfo.textContent = `${samples.length} unique samples found`;
+
+                samples.forEach(sample => {
+                    const row = document.createElement('tr');
+                    const date = new Date(sample.createdAt).toLocaleString();
+
+                    row.innerHTML = `
+                        <td><span class="file-name">${sample.name}</span></td>
+                        <td>${date}</td>
+                        <td>${sample.size}</td>
+                        <td class="action-btns">
+                            <a href="/api/samples/view/${sample.name}" target="_blank" class="btn btn-view">
+                                <i class="fa-solid fa-eye"></i> View
+                            </a>
+                            <a href="/api/samples/download/${sample.name}" class="btn btn-download">
+                                <i class="fa-solid fa-download"></i> Download
+                            </a>
+                            <button onclick="deleteSample('${sample.name}')" class="btn btn-delete">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error fetching samples:', error);
+            }
+        }
+
+        async function deleteSample(filename) {
+            if (!confirm(`Are you sure you want to delete this sample?\n${filename}`)) return;
+
+            try {
+                const response = await fetch(`/api/samples/${filename}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (result.success) {
+                    fetchSamples();
+                } else {
+                    alert('Failed to delete: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error deleting sample:', error);
+                alert('An error occurred while deleting the sample');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', fetchSamples);
+    </script>
+</body>
+
+</html>

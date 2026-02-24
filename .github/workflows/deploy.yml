@@ -1,0 +1,114 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Deploy to VPS
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USERNAME }}
+        key: ${{ secrets.VPS_SSH_KEY }}
+        port: ${{ secrets.VPS_PORT }}
+        script: |
+          echo "🚀 Starting simple deployment..."
+          
+          # Go to project directory
+          cd /opt/bulk-email-sender
+          
+          # Pull latest changes
+          git pull origin main
+          
+          # Create .env if missing
+          if [ ! -f ".env" ]; then
+            if [ -f "env.example" ]; then
+              cp env.example .env
+              echo "Created .env from env.example"
+            else
+              echo "Creating basic .env file..."
+              cat > .env << 'EOF'
+          # Redis Configuration (Local)
+          REDIS_URL=redis://localhost:6379
+          
+          # MongoDB Configuration (Local)
+          MONGODB_URI=mongodb://localhost:27017/bulk-email-sender
+          
+          # SMTP Configuration
+          SMTP_HOST=smtp.gmail.com
+          SMTP_PORT=587
+          SMTP_SECURE=false
+          SMTP_USER=your-email@gmail.com
+          SMTP_PASS=your-app-password
+          
+          # Application Configuration
+          PORT=3000
+          NODE_ENV=production
+          
+          # File Upload Configuration
+          MAX_FILE_SIZE=10485760
+          UPLOAD_PATH=./uploads
+          
+          # Email Configuration
+          FROM_EMAIL=your-email@gmail.com
+          FROM_NAME=Your Name
+          EOF
+            fi
+            echo "⚠️ Please configure SMTP settings in .env file manually"
+          fi
+          
+          # Ensure MONGODB_URI is set
+          if ! grep -q "MONGODB_URI" .env; then
+            echo "Adding MONGODB_URI to .env file..."
+            echo "MONGODB_URI=mongodb://localhost:27017/bulk-email-sender" >> .env
+          fi
+          
+          # Create directories
+          mkdir -p uploads logs
+          chmod 755 uploads
+          
+          # Install dependencies
+          npm ci --production
+          
+          # Start services
+          sudo systemctl start redis-server
+          sudo systemctl start mongod
+          
+          # Restart PM2 processes
+          pm2 restart all
+          pm2 save
+          
+          # Configure Nginx to proxy everything to Express (let Express handle static files)
+          echo "🌐 Configuring Nginx to proxy to Express..."
+          sudo tee /etc/nginx/sites-available/bulk-email-sender << 'EOF'
+          server {
+              listen 80;
+              server_name _;
+          
+              location / {
+                  proxy_pass http://localhost:3000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection 'upgrade';
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+                  proxy_cache_bypass $http_upgrade;
+              }
+          
+              client_max_body_size 10M;
+          }
+          EOF
+          
+          sudo ln -sf /etc/nginx/sites-available/bulk-email-sender /etc/nginx/sites-enabled/
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo nginx -t && sudo systemctl reload nginx
+          
+          echo "✅ Deployment completed!"
+          echo "🌐 Application URL: http://${{ secrets.VPS_HOST }}"

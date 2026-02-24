@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>
+    <%= title %>
+  </title>
+  <link rel="icon" href="/images/favicon.ico" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/system-health.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+
+<body>
+
+  <!-- User Info and Logout -->
+  <div
+    style="position: fixed; top: 10px; right: 10px; z-index: 1000; background: #ffffffa8; backdrop-filter: blur; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 15px;">
+    <div style="text-align: right;">
+      <div style="font-weight: 400; color: #343a40; font-size: 14px;">
+        <%= user ? user.name : 'User' %> | <%= user ? user.email : '' %>
+      </div>
+    </div>
+    <button id="logout-btn"
+      style="background: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.3s;">
+      <i class="fa-solid fa-sign-out-alt"></i> Logout
+    </button>
+  </div>
+
+  <main class="container">
+
+    <div id="system-health-placeholder" style="margin-top: 15px;"></div>
+
+
+    <div class="email-form-section">
+      <!-- Email Form Section -->
+      <section class="email-form-section">
+        <form id="email-form" action="/send-email" method="post">
+          <div class="email-form">
+            <!-- SMTP Credentials -->
+            <fieldset class="form-group smtp-credentials">
+              <legend><i class="fa-solid fa-server"></i> SMTP Credentials</legend>
+
+              <label for="smtp-host">SMTP Hostname or IP Address</label>
+              <input type="text" id="smtp-host" name="smtp-host" placeholder="Enter SMTP Host" />
+
+              <label for="smtp-port">SMTP Port</label>
+              <input type="text" id="smtp-port" name="smtp-port" placeholder="Enter SMTP Port" />
+
+              <label for="smtp-user">SMTP User</label>
+              <input type="text" id="smtp-user" name="smtp-user" placeholder="Enter SMTP User" />
+
+              <label for="smtp-pass">SMTP Password</label>
+              <div style="position:relative;display:flex;align-items:center;">
+                <input type="password" id="smtp-pass" name="smtp-pass" placeholder="Enter SMTP Password"
+                  style="flex:1;" />
+                <button type="button" id="toggle-smtp-pass" tabindex="-1"
+                  style="color:black;background:none;border:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;outline:none;padding:0;">
+                  <i id="smtp-pass-eye" class="fa-solid fa-eye"></i>
+                </button>
+              </div>
+
+              <br>
+              <br>
+
+              <!-- Status Display -->
+              <section class="status-section">
+                <!-- Test Mode Live Status -->
+                <fieldset class="status test-status" id="test-status">
+                  <legend><i class="fa-solid fa-flask"></i> Test Mode Live Status</legend>
+                  <p><i class="fa-solid fa-paper-plane"></i>Total Sent: <span id="test-sent">0</span></p>
+                  <p><i class="fa-solid fa-circle-exclamation"></i>Total Failed: <span id="test-failed">0</span></p>
+                  <button type="button" id="refresh-test-stats" class="refresh-btn"
+                    style="margin-top: 10px; padding: 5px 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    <i class="fa-solid fa-sync-alt"></i> Refresh Current status
+                  </button>
+                </fieldset>
+
+                <!-- Bulk Mode Live Status -->
+                <fieldset class="status bulk-status" id="bulk-status" style="display: none;">
+                  <legend><i class="fa-solid fa-chart-line"></i> Bulk Mode Live Status</legend>
+                  <p><i class="fa-solid fa-list"></i> Total: <span id="bulk-total">0</span></p>
+                  <p><i class="fa-solid fa-clock"></i> Queue: <span id="bulk-queue">0</span></p>
+                  <p><i class="fa-solid fa-swatchbook"></i> Limit: <span id="bulk-total-sending">0</span></p>
+                  <p><i class="fa-solid fa-hourglass-half"></i> Pending: <span id="bulk-pending">0</span></p>
+                  <p><i class="fa-solid fa-paper-plane"></i>Total Sent: <span id="bulk-sent">0</span></p>
+                  <p><i class="fa-solid fa-circle-exclamation"></i>Total Failed: <span id="bulk-failed">0</span></p>
+                </fieldset>
+
+                <section class="errors-section">
+                  <p><i class="fa-solid fa-bug"></i> Results: <span id="errors"
+                      style="color:red;font-weight:bold;"></span></p>
+                </section>
+              </section>
+
+            </fieldset>
+
+            <!-- Email Configuration -->
+            <fieldset class="form-group email-config">
+              <legend><i class="fa-solid fa-envelope"></i> Email Configuration</legend>
+
+              <label for="custom-headers">Custom Headers (Optional)</label>
+              <textarea id="custom-headers" name="custom-headers" placeholder="Enter custom headers"></textarea>
+
+
+              <label for="smtp-from-email">From Email (SMTP Authentication)</label>
+              <input type="text" id="smtp-from-email" name="smtp-from-email"
+                placeholder="Enter SMTP From Email (for authentication)" />
+
+              <label for="subject">Subject</label>
+              <input type="text" id="subject" name="subject" placeholder="Enter Subject" />
+
+
+              <label for="smtp-from-name">From Name</label>
+              <input type="text" id="smtp-from-name" name="smtp-from-name" placeholder="Enter SMTP From Name" />
+
+
+
+              <label for="test-recp">Test Recipients (Only for Test)</label>
+              <textarea id="test-recp" name="test-recp" placeholder="Enter Test Recipients"></textarea>
+
+              <div style="display: flex; justify-content: space-between;">
+                <div class="radio-group">
+                  <span>Bulk or test:</span><br />
+
+                  <input type="radio" id="bulk" name="test-bulk" value="Bulk" checked />
+                  <label for="bulk">Bulk</label>
+
+                  <input type="radio" id="test" name="test-bulk" value="Test" />
+                  <label for="test">Test</label>
+                </div>
+
+                <div class="checkbox-group">
+                  <input type="checkbox" id="auto-imap-test" name="auto-imap-test" disabled
+                    style="margin-right: 10px ; margin-left: 10px;" />
+                  <label for="auto-imap-test" style="padding-right: 10px;">
+                    <i class="fa-solid fa-robot"></i> Auto IMAP Test
+                  </label>
+                </div>
+              </div>
+              <div class="radio-group">
+                <span>Message Type:</span><br />
+                <input type="radio" id="plain" name="plain-html" value="Plain" />
+                <label for="plain">Plain</label>
+
+                <input type="radio" id="html" name="plain-html" value="HTML" />
+                <label for="html">HTML</label>
+              </div>
+              <label for="message">Message/HTML</label>
+              <textarea id="message" name="message" placeholder="Enter Message" rows="4"></textarea>
+
+              <label for="file-ids">File IDs (Required for Bulk)</label>
+              <input type="text" id="file-ids" name="file-ids"
+                placeholder="Enter File IDs separated by commas (e.g., session1,session2,session3) - Required for bulk campaigns"
+                rows="2" />
+
+
+
+              <label for="custom-message-id">
+                Custom Message-ID (Optional)
+                <button type="button" id="message-id-help"
+                  style="color: #007bff; cursor: pointer; border: none; margin-left: 10px; background: transparent;">
+                  <i class="fa-solid fa-circle-info"></i> Info
+                </button>
+              </label>
+              <input type="text" id="custom-message-id" name="custom-message-id"
+                placeholder="e.g., <[[timestamp]]-[[bigchar(6)]]-[[num(6)]]@{{Domain}}>" />
+
+
+
+              <label for="limit">Limit</label>
+              <input type="number" id="limit" name="limit" placeholder="Enter Limit" />
+
+              <div class="form-actions">
+                <button type="submit"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
+                <button type="button" id="preview-html"><i class="fa-solid fa-eye"></i> Preview Message/HTML</button>
+                <button type="button" id="view-files"><i class="fa-solid fa-folder-open"></i> View Files</button>
+                <button type="button" id="Download-log"><i class="fa-solid fa-download"></i> Download Log</button>
+                <button type="button" id="delete-log" style="background-color: crimson;color: white;"><i
+                    class="fa-solid fa-trash"></i> Delete Log</button>
+                <button type="button" id="info"><i class="fa-solid fa-circle-info"></i> Info</button>
+              </div>
+            </fieldset>
+
+            <!-- Action Buttons -->
+
+          </div>
+
+        </form>
+      </section>
+
+
+
+      <!-- IMAP Email Verification Section -->
+      <section class="imap-section">
+
+        <!-- Test Results Section -->
+        <fieldset class="form-group imap-test-results" style="margin-bottom: 20px; width: 26.5vw;">
+          <legend>
+            <i class="fa-solid fa-chart-bar"></i> Test Results
+            <span id="test-mode-indicator"
+              style="margin-left: 10px; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; background: #6c757d; color: white;">
+              Manual Testing
+            </span>
+          </legend>
+
+          <div style="margin-bottom: 10px; display: flex; gap: 8px; align-items: center;">
+            <button type="button" id="refresh-test-results"
+              style="background: #17a2b8; padding: 6px 12px; font-size: 0.85em;">
+              <i class="fa-solid fa-sync-alt"></i> Refresh
+            </button>
+            <button type="button" id="clear-test-results"
+              style="background: #dc3545; padding: 6px 12px; font-size: 0.85em;">
+              <i class="fa-solid fa-trash"></i> Delete All Test Results
+            </button>
+          </div>
+
+          <div id="test-results-container"
+            style="overflow-x: auto; overflow-y: auto; max-height: 350px; border: 1px solid #dee2e6; border-radius: 4px; background: white;">
+            <table id="test-results-table" style="width: 100%; border-collapse: collapse; font-size: 0.8em;">
+              <thead
+                style="position: sticky; top: 0; background: #f8f9fa; z-index: 1; box-shadow: 0 2px 2px rgba(0,0,0,0.05);">
+                <tr style="border-bottom: 2px solid #dee2e6;">
+                  <th
+                    style="padding: 6px 8px; text-align: left; border: 1px solid #dee2e6; white-space: nowrap; font-size: 0.9em;">
+                    Test Email</th>
+                  <th
+                    style="padding: 6px 8px; text-align: left; border: 1px solid #dee2e6; white-space: nowrap; font-size: 0.9em;">
+                    IP</th>
+                  <th
+                    style="padding: 6px 8px; text-align: center; border: 1px solid #dee2e6; white-space: nowrap; font-size: 0.9em;">
+                    Status</th>
+                  <th
+                    style="padding: 6px 8px; text-align: left; border: 1px solid #dee2e6; white-space: nowrap; font-size: 0.9em;">
+                    Date</th>
+                  <th
+                    style="padding: 6px 8px; text-align: center; border: 1px solid #dee2e6; white-space: nowrap; font-size: 0.9em;">
+                    Actions</th>
+                </tr>
+              </thead>
+              <tbody id="test-results-body">
+                <tr>
+                  <td colspan="5" style="padding: 15px; text-align: center; color: #666;">
+                    No test results available. Send test emails to see results here.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </fieldset>
+
+        <!-- Current Selected Email with Check Both Button -->
+        <div id="current-email-display"
+          style="padding: 15px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px; display: none; border: 1px solid #dee2e6;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px;">
+            <p style="margin: 0; font-weight: bold; color: #495057; flex: 1;">
+              <i class="fa-solid fa-envelope"></i> Checking emails for:
+              <span id="current-email-text" style="color: #007bff;"></span>
+            </p>
+            <button type="button" id="check-both" style="background: #6f42c1; white-space: nowrap;">
+              <i class="fa-solid fa-sync-alt"></i> Check Manually
+            </button>
+          </div>
+        </div>
+
+        <!-- Test Email Accounts Management -->
+        <fieldset class="form-group imap-emails">
+          <legend><i class="fa-solid fa-users"></i> Test Email Accounts</legend>
+
+          <div style="margin-bottom: 15px;">
+            <label for="test-email">Email Address</label>
+            <input type="text" id="test-email" name="test-email" placeholder="Enter test email address" />
+            <br>
+            <label for="test-email-password">App Password</label>
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="password" id="test-email-password" name="test-email-password"
+                placeholder="Enter app password" style="flex:1;" />
+              <button type="button" id="toggle-test-email-pass" tabindex="-1"
+                style="color:black;background:none;border:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;outline:none;padding:0;">
+                <i id="test-email-pass-eye" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+
+            <button type="button" id="add-test-email" style="margin-top: 10px;">
+              <i class="fa-solid fa-plus"></i> Add Email Account
+            </button>
+          </div>
+
+          <div id="test-emails-list" style="max-height: 300px; overflow-y: auto;">
+            <!-- Email list will be populated here -->
+          </div>
+        </fieldset>
+
+        <!-- IMAP Server Credentials -->
+        <fieldset class="form-group imap-credentials">
+          <legend><i class="fa-solid fa-envelope-open-text"></i> IMAP Server Credentials</legend>
+
+          <label for="imap-host">IMAP Host</label>
+          <input type="text" id="imap-host" name="imap-host" placeholder="e.g., imap.gmail.com" />
+
+          <label for="imap-port">IMAP Port</label>
+          <input type="number" id="imap-port" name="imap-port" placeholder="e.g., 993" value="993" />
+
+          <label for="imap-ssl">Use SSL/TLS</label>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="imap-ssl" name="imap-ssl" checked style="width: auto;" />
+            <span style="font-size: 0.9em; color: #666;">Recommended for secure connections</span>
+          </div>
+
+          <button type="button" id="save-imap-credentials" style="margin-top: 10px;">
+            <i class="fa-solid fa-save"></i> Save IMAP Credentials
+          </button>
+        </fieldset>
+
+
+
+
+      </section>
+    </div>
+
+  </main>
+  <script>
+    // Logout functionality
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      if (confirm('Are you sure you want to logout?')) {
+        try {
+          const response = await fetch('/logout', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          });
+
+          const data = await response.json();
+          if (data.success) {
+            window.location.href = '/';
+          }
+        } catch (error) {
+          console.error('Logout error:', error);
+          alert('An error occurred during logout');
+        }
+      }
+    });
+  </script>
+  <script src="/js/message-id-help.js"></script>
+  <script src="/js/system-health.js"></script>
+  <script src="/js/recipents-upload.js"></script>
+  <script src="/js/imap-checker.js"></script>
+</body>
+
+</html>
